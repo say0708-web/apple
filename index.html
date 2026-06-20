@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리 반 랜덤 추첨기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<style>
+:root{--y1:#FFF7AE;--y2:#FFE66D;--y3:#FFD43B;}
+*{box-sizing:border-box;font-family:Pretendard,sans-serif}
+body{margin:0;background:linear-gradient(135deg,var(--y1),var(--y2),var(--y3));padding:20px}
+.title{text-align:center;font-size:56px;font-weight:900;color:#8a5200}
+.grid{display:grid;grid-template-columns:340px 1fr 340px;gap:20px}
+.card{background:#ffffffdd;border-radius:24px;padding:20px}
+textarea{width:100%;height:280px;font-size:20px}
+button{width:100%;padding:15px;margin-top:8px;font-size:22px;border:none;border-radius:12px;cursor:pointer}
+.result{font-size:140px;font-weight:900;text-align:center;min-height:240px;display:flex;align-items:center;justify-content:center}
+.list{max-height:500px;overflow:auto}
+.item{padding:6px;font-size:22px}
+.petal{position:fixed;z-index:9999;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{
+0%{transform:translate(0,0) rotate(0deg);opacity:1}
+100%{transform:translate(100px,120vh) rotate(360deg);opacity:0}
+}
+@media(max-width:1200px){.grid{grid-template-columns:1fr}.result{font-size:80px}}
+</style>
+</head>
+<body>
+<div class="title">🎲 우리 반 랜덤 추첨기</div>
+<div class="grid">
+<div class="card">
+<h2>학생 등록</h2>
+<textarea id="input"></textarea>
+<button onclick="registerStudents()">학생 등록</button>
+<button onclick="resetWinners()">🏆 당첨자 초기화</button>
+<button onclick="resetAll()">🔄 전체 초기화</button>
+</div>
+<div class="card">
+<div>등록 <span id="total">0</span>명 | 남은 학생 <span id="remain">0</span>명</div>
+<div id="result" class="result">READY</div>
+<button onclick="drawStudent()">🎲 추첨하기</button>
+</div>
+<div class="card">
+<h2>🏆 당첨 학생</h2>
+<div id="winners" class="list"></div>
+<h2>👦 남은 학생</h2>
+<div id="students" class="list"></div>
+</div>
+</div>
+<script>
+let allStudents=[],students=[],winners=[],running=false;
+
+function registerStudents(){
+ allStudents=[...new Set(document.getElementById('input').value.split(/[\n\t,]+/).map(v=>v.trim()).filter(Boolean))];
+ students=[...allStudents]; winners=[]; updateUI();
+}
+function updateUI(){
+ total.textContent=allStudents.length;
+ remain.textContent=students.length;
+ document.getElementById('winners').innerHTML=winners.map((v,i)=>`<div class=item>${i+1}. 🏆 ${v}</div>`).join('')||'아직 없음';
+ document.getElementById('students').innerHTML=students.map(v=>`<div class=item>${v}</div>`).join('')||'없음';
+}
+function playDrumRoll(){
+ const c=new(window.AudioContext||webkitAudioContext)(); let t=c.currentTime;
+ for(let i=0;i<40;i++){let o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=120+Math.random()*80;g.gain.value=.05;o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.05);t+=.06;}
+}
+function playDing(){
+ const c=new(window.AudioContext||webkitAudioContext)(); let o=c.createOscillator(),g=c.createGain();
+ o.type='sine';o.frequency.setValueAtTime(880,c.currentTime);o.frequency.exponentialRampToValueAtTime(1760,c.currentTime+.3);
+ g.gain.setValueAtTime(.2,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+1);
+ o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+1);
+}
+function blossom(){
+ const flowers=['🌸','🌸','🌺'];
+ for(let i=0;i<180;i++){
+  let p=document.createElement('div'); p.className='petal'; p.innerHTML=flowers[Math.floor(Math.random()*flowers.length)];
+  p.style.left=Math.random()*100+'vw'; p.style.top=Math.random()*40+'vh';
+  p.style.fontSize=(20+Math.random()*30)+'px'; p.style.animationDuration=(5+Math.random()*4)+'s';
+  document.body.appendChild(p); setTimeout(()=>p.remove(),9000);
+ }
+}
+function drawStudent(){
+ if(running||students.length===0)return;
+ running=true; playDrumRoll();
+ let r=document.getElementById('result'),count=0,speed=40;
+ function roll(){
+  r.textContent=students[Math.floor(Math.random()*students.length)];
+  count++;
+  if(count<75){ if(count>55)speed+=20; setTimeout(roll,speed);}
+  else{
+   let w=students[Math.floor(Math.random()*students.length)];
+   students=students.filter(v=>v!==w); winners.push(w);
+   r.innerHTML='🏆 '+w; playDing(); blossom(); updateUI(); running=false;
+  }
+ }
+ roll();
+}
+function resetWinners(){students.push(...winners);students=[...new Set(students)];winners=[];updateUI();}
+function resetAll(){allStudents=[];students=[];winners=[];input.value='';result.innerHTML='READY';updateUI();}
+</script>
+</body>
+</html>
